@@ -142,6 +142,19 @@ using ReservoirComputing
         @test length(result_no_cross.basis_capacities) < length(result.basis_capacities)
     end
 
+    @testset "IPC one-step delay control" begin
+        delayed_input = repeat([-1.0, 1.0, -0.5, 0.5], 20)
+        input = [delayed_input; first(delayed_input)]
+        states = reshape([0.0; delayed_input], 1, :)
+
+        # Both splits contain complete sign pairs, so the odd linear target is
+        # recoverable from the state and the even quadratic target is orthogonal.
+        result = ipc(input, states; max_delay = 1, max_degree = 2, train_ratio = 0.75, reg = 0.0)
+        capacities = Dict(only(basis.terms) => basis.capacity for basis in result.basis_capacities)
+        @test capacities[(1, 1)] ≈ 1.0
+        @test isapprox(capacities[(1, 2)], 0.0; atol = 1.0e-12)
+    end
+
     @testset "Nonlinear Transformation" begin
         T = 1000
         n_features = 80
